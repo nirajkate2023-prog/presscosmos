@@ -1,20 +1,9 @@
-# Dependencies (the build has none, but keep the repo clean anyway)
 node_modules/
-
-# OS noise
+.next/
+.env
+.env.*
+!.env.example
+.mail/
+*.tsbuildinfo
+next-env.d.ts
 .DS_Store
-Thumbs.db
-desktop.ini
-
-# Logs and local scratch
-*.log
-.tmp/
-
-# Deployment artefacts — regenerate with tools/make-deploy.ps1
-build/
-*.zip
-
-# Admin credentials, sessions and local-panel leftovers — never commit these.
-admin/.auth.json
-admin/.sessions.json
-admin/.auth.json.*
