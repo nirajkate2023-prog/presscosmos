@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
-import { CountUp, Globe, Rotating } from '@/components/motion';
-import { Beams, IndustryBento, Plans, Steps } from '@/components/sections';
+import { CountUp, FlapBoard, Globe, Rotating } from '@/components/motion';
+import { Beams, Dome, IndustryBento, Plans, StackSteps, Velocity } from '@/components/sections';
 import { Aurora, Cta, FaqList, JsonLd, LeadStory, ReleaseList, Split, StarButton, faqLd } from '@/components/ui';
 import { HOME_FAQS } from '@/content/faqs';
 import { INDUSTRIES, industryName } from '@/content/industries';
@@ -18,6 +18,8 @@ export default async function Home() {
     ? news.map((r) => ({ href: `/news/${r.slug}`, tag: industryName(r.industry), text: r.title }))
     : INDUSTRIES.map((i) => ({ href: `/industry/${i.slug}`, tag: i.name, text: i.angles[0] }));
   const [lead, ...rest] = news;
+  const latin = news.filter((r) => r.language === 'en').slice(0, 8).map((r) => r.title);
+  const board = latin.length >= 4 ? latin : INDUSTRIES.map((i) => i.angles[0]);
   return (
     <main>
       <section className="hero">
@@ -69,13 +71,12 @@ export default async function Home() {
       </section>
 
       <section className="wrap section" style={{ paddingTop: 0 }}>
-        <div className="head fade"><h2>Written for the people in your industry</h2><p className="lead">Each industry has its own news page, with advice on what editors expect from a release.</p></div>
+        <div className="board-row"><div className="head fade"><h2>Written for the people in your industry</h2><p className="lead">Each industry has its own news page, with advice on what editors expect from a release.</p></div><FlapBoard lines={board} /></div>
         <IndustryBento />
       </section>
 
       <section className="wrap section" style={{ paddingTop: 0 }}>
-        <div className="head fade"><h2>From draft to live page</h2></div>
-        <Steps />
+        <StackSteps title="From draft to live page"><p className="lead">Four steps, and an editor is involved in every release we publish.</p><Link className="link" href="/how-it-works">See how it works</Link></StackSteps>
       </section>
 
       <section className="wrap section" style={{ paddingTop: 0 }}>
@@ -83,12 +84,15 @@ export default async function Home() {
         <Plans />
       </section>
 
+      <Dome rows={news} />
+
       {posts.length > 0 && <section className="wrap section" style={{ paddingTop: 0 }}>
         <div className="head-row"><h2>Guides for better releases</h2><Link className="link" href="/blog">See all articles</Link></div>
         <div className="cards">{posts.map((p) => <Link key={p.id} href={`/blog/${p.slug}`} className="card spot"><span className="muted small">{formatDate(p.published_at)}</span><h3>{p.title}</h3><p className="muted">{p.summary}</p></Link>)}</div>
       </section>}
 
-      <section className="wrap section narrow" style={{ paddingTop: 0 }}><div className="head"><h2>Questions people ask first</h2></div><FaqList items={HOME_FAQS} /></section>
+      <section className="wrap section aside-head" style={{ paddingTop: 0 }}><div className="stack"><h2>Questions people ask first</h2><Link className="link" href="/faq">See all questions</Link></div><FaqList items={HOME_FAQS} /></section>
+      <Velocity />
       <Cta />
       <JsonLd data={faqLd(HOME_FAQS)} />
     </main>

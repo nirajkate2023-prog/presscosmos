@@ -1,21 +1,27 @@
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { INDUSTRIES } from '@/content/industries';
+import type { Card } from '@/lib/data';
 import { PLANS } from '@/lib/site';
 
 const ENDS = ['Search engines', 'AI assistants', 'News and RSS readers', 'Journalists', 'Your own newsroom'];
+/** Two drawings of the same picture, so the labels stay readable on a phone. */
+const WIDE = { cls: 'wide', box: '0 0 600 420', x0: 150, x1: 382, w: 212, h: 48, first: 42, gap: 84, mid: 210, pad: 20, card: [6, 122, 146, 176], bars: [104, 96, 106, 88, 102, 54], barX: 26, barY: 176, barGap: 18 };
+const SLIM = { cls: 'slim', box: '0 0 350 310', x0: 106, x1: 160, w: 190, h: 46, first: 25, gap: 65, mid: 155, pad: 14, card: [0, 86, 108, 138], bars: [76, 66, 80, 60, 40], barX: 13, barY: 128, barGap: 18 };
 export function Beams() {
   return (
     <div className="beams fade">
-      <svg viewBox="0 0 600 420" role="img" aria-label="One release reaches search engines, AI assistants, news and RSS readers, journalists and your own newsroom.">
-        {ENDS.map((_, i) => {
-          const d = `M150 210 C 270 210, 260 ${42 + i * 84}, 382 ${42 + i * 84}`;
-          return <g key={i}><path className="wire" d={d} /><path className="pulse" d={d} pathLength={100} style={{ animationDelay: `${i * -0.68}s` } as CSSProperties} /></g>;
-        })}
-        <g className="src"><rect x="6" y="122" width="146" height="176" rx="10" /><text x="26" y="156">Your release</text>
-          {[176, 194, 212, 230, 248, 266].map((y, i) => <rect key={y} className="ln" x="26" y={y} width={[104, 96, 106, 88, 102, 54][i]} height="6" rx="3" />)}</g>
-        {ENDS.map((t, i) => <g key={t}><rect x="382" y={18 + i * 84} width="212" height="48" rx="10" /><text x="402" y={47 + i * 84}>{t}</text></g>)}
-      </svg>
+      {[WIDE, SLIM].map((g) => (
+        <svg key={g.cls} className={g.cls} viewBox={g.box} role="img" aria-label="One release reaches search engines, AI assistants, news and RSS readers, journalists and your own newsroom.">
+          {ENDS.map((_, i) => {
+            const y = g.first + i * g.gap; const c = (g.x0 + g.x1) / 2; const d = `M${g.x0} ${g.mid} C ${c} ${g.mid}, ${c} ${y}, ${g.x1} ${y}`;
+            return <g key={i}><path className="wire" d={d} /><path className="pulse" d={d} pathLength={100} style={{ animationDelay: `${i * -0.68}s` } as CSSProperties} /></g>;
+          })}
+          <g className="src"><rect x={g.card[0]} y={g.card[1]} width={g.card[2]} height={g.card[3]} rx="10" /><text x={g.barX} y={g.barY - 18}>Your release</text>
+            {g.bars.map((w, i) => <rect key={i} className="ln" x={g.barX} y={g.barY + i * g.barGap} width={w} height="6" rx="3" />)}</g>
+          {ENDS.map((t, i) => { const y = g.first + i * g.gap; return <g key={t}><rect x={g.x1} y={y - g.h / 2} width={g.w} height={g.h} rx="10" /><text x={g.x1 + g.pad} y={y + 5}>{t}</text></g>; })}
+        </svg>
+      ))}
     </div>
   );
 }
@@ -36,13 +42,43 @@ export const STEPS: [string, string][] = [
 ];
 export const Steps = () => <ol className="steps">{STEPS.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}</ol>;
 
+/** Steps as cards that stack on top of each other while the page scrolls. */
+export const StackSteps = ({ title, children }: { title?: string; children?: ReactNode }) => (
+  <div className={`stacked${title ? '' : ' solo'}`}>
+    {title && <div className="stacked-head"><h2>{title}</h2>{children}</div>}
+    <ol>{STEPS.map(([t, d], i) => <li key={t} style={{ '--i': i } as CSSProperties}><span className="num" aria-hidden="true">{i + 1}</span><div><h3>{t}</h3><p>{d}</p></div></li>)}</ol>
+  </div>
+);
+
+/** Two large lines that slide in opposite directions as the visitor scrolls. */
+export function Velocity() {
+  const row = (from: number) => [...INDUSTRIES.slice(from), ...INDUSTRIES.slice(0, from)].map((i) => <span key={i.slug}>{i.word}</span>);
+  return <div className="velocity" aria-hidden="true"><div>{row(0)}</div><div>{row(6)}</div></div>;
+}
+
+/** A turning, curved wall of release pictures. Only shown once enough releases have an image. */
+export function Dome({ rows }: { rows: Card[] }) {
+  const pics = rows.filter((r) => r.image_id);
+  if (pics.length < 6) return null;
+  const panels = Array.from({ length: 12 }, (_, i) => pics[i % pics.length]);
+  return (
+    <section className="wrap section" style={{ paddingTop: 0 }}>
+      <div className="head fade"><h2>News in pictures</h2></div>
+      <div className="dome"><ul className="ring">{panels.map((r, i) => (
+        <li key={i} style={{ '--a': `${i * 30}deg` } as CSSProperties} aria-hidden={i >= pics.length || undefined}>
+          <Link href={`/news/${r.slug}`} prefetch={false} tabIndex={i >= pics.length ? -1 : undefined}><img src={`/media/${r.image_id}`} alt="" width={1200} height={675} loading="lazy" /><span>{r.title}</span></Link>
+        </li>))}</ul></div>
+    </section>
+  );
+}
+
 export function Plans() {
   return (
     <div className="plans">
       {PLANS.map((p) => {
         const card = (
           <div className="plan spot" key={p.id}>
-            <div className="stack" style={{ gap: '.4rem' }}><h3>{p.name}</h3><p className="muted">{p.line}</p></div>
+            <div className="plan-name"><h3>{p.name}</h3><p className="muted">{p.line}</p></div>
             <p className="price">${p.price}<small>{p.unit}</small></p>
             <ul className="ticks">{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
             <Link className={`btn${p.best ? '' : ' ghost'}`} href={`/submit?plan=${p.id}`} prefetch={false}>Choose {p.name}</Link>

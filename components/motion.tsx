@@ -93,6 +93,50 @@ export function CountUp({ to }: { to: number }) {
   return <b ref={ref}><span aria-hidden="true">{n.toLocaleString('en')}</span><span className="sr">{to.toLocaleString('en')}</span></b>;
 }
 
+const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&';
+const COLS = 16; const ROWS = 4;
+/** Breaks a headline into rows of fixed length, like a station departure board. */
+function layOut(text: string) {
+  const rows: string[] = ['']; let cut = false;
+  for (const w of text.toUpperCase().split(/\s+/)) {
+    const word = w.slice(0, COLS); const last = rows[rows.length - 1];
+    if (!last) rows[rows.length - 1] = word;
+    else if (last.length + 1 + word.length <= COLS) rows[rows.length - 1] = `${last} ${word}`;
+    else if (rows.length < ROWS) rows.push(word);
+    else { cut = true; break; }
+  }
+  if (cut) rows[ROWS - 1] = `${rows[ROWS - 1].slice(0, COLS - 3)}...`;
+  while (rows.length < ROWS) rows.push('');
+  return rows.map((r) => r.padEnd(COLS)).join('');
+}
+/** Split flap board. Decorative: the same words are also plain text elsewhere on the page. */
+export function FlapBoard({ lines }: { lines: string[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (still() || lines.length < 2) return;
+    const cells = [...ref.current!.children] as HTMLElement[];
+    let at = 0; let seen = false; let hold: ReturnType<typeof setTimeout> | undefined; let tick: ReturnType<typeof setInterval> | undefined;
+    const flip = () => {
+      if (!seen || document.hidden) { hold = setTimeout(flip, 1500); return; }
+      at = (at + 1) % lines.length; const goal = layOut(lines[at]); let n = 0;
+      tick = setInterval(() => {
+        n += 1; let busy = false;
+        cells.forEach((c, i) => {
+          const stop = 3 + (i % COLS) * 0.7 + Math.floor(i / COLS) * 2;
+          if (c.textContent === goal[i] && n > stop) return;
+          if (n >= stop) { c.textContent = goal[i]; c.animate([{ transform: 'rotateX(-80deg)' }, { transform: 'none' }], 160); }
+          else { busy = true; if (c.textContent !== ' ' || goal[i] !== ' ') c.textContent = GLYPHS[(i * 7 + n * 5) % GLYPHS.length]; }
+        });
+        if (!busy) { clearInterval(tick); hold = setTimeout(flip, 3800); }
+      }, 55);
+    };
+    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; }); io.observe(ref.current!);
+    hold = setTimeout(flip, 2500);
+    return () => { io.disconnect(); clearTimeout(hold); clearInterval(tick); };
+  }, [lines]);
+  return <div className="flap" ref={ref} aria-hidden="true">{[...layOut(lines[0])].map((c, i) => <span key={i}>{c}</span>)}</div>;
+}
+
 /** One listener moves the light on every spotlight card. */
 export function Spotlight() {
   useEffect(() => {

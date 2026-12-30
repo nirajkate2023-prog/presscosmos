@@ -19,6 +19,9 @@ export const JsonLd = ({ data }: { data: unknown }) => <script type="application
 
 export const Aurora = () => <div className="aurora" aria-hidden="true"><i /><i /><i /></div>;
 
+/** Star field: two layers of points that drift and twinkle, drawn in CSS only. */
+export const Stars = () => <div className="stars" aria-hidden="true"><i /><i /></div>;
+
 export const Split = ({ text, from = 0 }: { text: string; from?: number }) => (
   <span className="split">{text.split(' ').map((w, i) => [<span key={i} style={{ '--i': i + from } as CSSProperties}>{w}</span>, ' '])}</span>
 );
@@ -73,7 +76,7 @@ export function Crumbs({ trail }: { trail: [string, string][] }) {
   );
 }
 export function PageHead({ title, lead, trail, children }: { title: string; lead?: string; trail: [string, string][]; children?: ReactNode }) {
-  return <div className="page-head"><div className="wrap"><Crumbs trail={trail} /><h1><Split text={title} /></h1>{lead && <p className="lead">{lead}</p>}{children}</div></div>;
+  return <div className="page-head"><Stars /><div className="wrap"><Crumbs trail={trail} /><h1><Split text={title} /></h1>{lead && <p className="lead">{lead}</p>}{children}</div></div>;
 }
 
 export const FaqList = ({ items }: { items: Faq[] }) => (
@@ -85,6 +88,6 @@ export const faqLd = (items: Faq[]) => ({
 });
 
 export const Cta = ({ title = 'Your news deserves its own page.', text = 'Create an account, confirm your email and submit your first release.' }) => (
-  <section className="wrap section tight"><div className="cta fade"><h2>{title}</h2><p>{text}</p><Link className="btn" href="/submit">Submit a press release</Link></div></section>
+  <section className="wrap section tight"><div className="cta fade"><Stars /><h2>{title}</h2><p>{text}</p><Link className="btn" href="/submit">Submit a press release</Link></div></section>
 );
 export const Tag = ({ status, label }: { status: string; label: string }) => <span className={`tag ${status}`}>{label}</span>;

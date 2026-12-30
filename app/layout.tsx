@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { Header } from '@/components/header';
 import { Spotlight } from '@/components/motion';
 import { JsonLd, Logo } from '@/components/ui';
+import { INDUSTRIES } from '@/content/industries';
 import { SITE } from '@/lib/site';
 import './globals.css';
 
@@ -33,7 +34,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${sans.variable} ${read.variable}`}>
       <body>
         <a className="skip" href="#main">Skip to content</a>
-        <Header logo={<Logo />} />
+        <Header logo={<Logo />} industries={INDUSTRIES.slice(0, 7).map((i) => [i.name, `/industry/${i.slug}`])} />
         <div id="main">{children}</div>
         <footer className="foot">
           <div className="wrap stack" style={{ gap: '3rem' }}>
