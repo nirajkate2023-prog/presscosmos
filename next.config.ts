@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 
+const site = (process.env.SITE_URL || '').replace(/\/+$/, '');
 const dev = process.env.NODE_ENV === 'development';
 const csp = [
   "default-src 'self'", `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`, "style-src 'self' 'unsafe-inline'",
@@ -17,6 +18,8 @@ const old: Record<string, string> = {
   technology: '/industry/technology', saas: '/industry/technology', healthcare: '/industry/healthcare', education: '/industry/education',
   finance: '/industry/finance', 'real-estate': '/industry/real-estate', 'ecommerce-retail': '/industry/consumer',
   'travel-hospitality': '/industry/travel', automotive: '/industry/automotive', entertainment: '/industry/entertainment',
+  'press-release-pricing-guide': '/pricing', 'press-release-seo-guide': '/blog/seo-aeo-geo-llmo-explained', 'ai-search-pr-2026': '/blog/seo-aeo-geo-llmo-explained',
+  'newsroom-hosting': '/how-it-works', journalists: '/news', startups: '/industry/technology', agencies: '/faq', dmca: '/contact', glossary: '/blog',
 };
 
 export default {
@@ -33,5 +36,9 @@ export default {
       { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
     ],
   }],
-  redirects: async () => Object.entries(old).map(([k, destination]) => ({ source: `/${k}.html`, destination, permanent: true })),
+  redirects: async () => [
+    // One address for everyone: logins only work on the main one.
+    ...(site.startsWith('https://') ? [{ source: '/:path*', has: [{ type: 'host' as const, value: `www.${new URL(site).hostname}` }], destination: `${site}/:path*`, permanent: true }] : []),
+    ...Object.entries(old).map(([k, destination]) => ({ source: `/${k}.html`, destination, permanent: true })),
+  ],
 } satisfies NextConfig;
