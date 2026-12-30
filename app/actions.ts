@@ -192,7 +192,7 @@ export async function sendMessage(_: { ok?: boolean; error?: string }, form: For
   if (form.get('company_url')) return { ok: true };
   const name = str(form.get('name'), 100); const email = str(form.get('email'), 160); const topic = str(form.get('topic'), 60); const message = str(form.get('message'), 5000);
   if (!name || !EMAIL.test(email) || message.length < 10) return { error: 'Fill in your name, a valid email address and a message of at least 10 characters.' };
-  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
+  const ip = (await headers()).get('x-real-ip') || 'unknown';
   const key = `contact:${ip}`.slice(0, 200); const now = Date.now(); const old = now - 3_600_000;
   await run(
     `insert into pc_rate_limit (id, \`key\`, count, lastRequest) values ($1, $1, 1, $2)

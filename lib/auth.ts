@@ -56,6 +56,8 @@ export const auth = betterAuth({
       '/send-verification-email': { window: 3600, max: 5 },
     },
   },
+  // Hostinger's proxy sets x-real-ip itself. x-forwarded-for can be sent by the visitor, so it is not used.
+  advanced: { ipAddress: { ipAddressHeaders: ['x-real-ip'] } },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== '/sign-up/email') return;
