@@ -2,40 +2,37 @@
   "name": "presscosmos",
   "version": "1.0.0",
   "private": true,
-  "description": "PressCosmos - press release distribution and AI visibility platform. A static site with a zero-dependency build pipeline.",
-  "keywords": [
-    "press-release",
-    "newswire",
-    "pr-distribution",
-    "media-monitoring",
-    "ai-visibility",
-    "aeo",
-    "geo",
-    "llmo",
-    "seo",
-    "static-site"
-  ],
-  "homepage": "https://presscosmos.com",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/nirajkate2023-prog/presscosmos.git"
-  },
-  "bugs": {
-    "url": "https://github.com/nirajkate2023-prog/presscosmos/issues"
-  },
-  "license": "UNLICENSED",
   "type": "module",
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "scripts": {
-    "build": "node tools/build.mjs",
-    "check": "node tools/check-links.mjs",
-    "verify": "node tools/build.mjs && node tools/check-links.mjs",
-    "preview": "node tools/preview.mjs",
-    "start": "node tools/preview.mjs",
-    "assets": "powershell -ExecutionPolicy Bypass -File tools/gen-assets.ps1",
-    "seed:cms": "node tools/seed-cms.mjs",
-    "package:hostinger": "powershell -ExecutionPolicy Bypass -File tools/make-deploy.ps1"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "setup": "node --env-file-if-exists=.env scripts/setup.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/sanitize-html": "^2.16.2",
+    "better-auth": "^1.7.32",
+    "cobe": "^2.2.1",
+    "disposable-email-domains": "^1.0.62",
+    "mysql2": "^3.27.0",
+    "next": "^16.5.3",
+    "nodemailer": "^11.4.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanitize-html": "^2.19.0",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2"
   }
 }
