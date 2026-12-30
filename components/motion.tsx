@@ -1,7 +1,77 @@
 'use client';
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** The inline script in the layout sets this from the visitor's own choice, or else their device setting. */
+const still = () => document.documentElement.dataset.motion === 'calm';
+const choose = (v: 'full' | 'calm') => { try { localStorage.setItem('motion', v); } catch { /* Lasts for this page only. */ } document.documentElement.dataset.motion = v; location.reload(); };
+
+/** Lets a visitor turn the animations on or off, whatever their device says. */
+export function MotionSwitch({ ask }: { ask?: boolean }) {
+  const [state, set] = useState<'' | 'full' | 'calm' | 'asked'>('');
+  useEffect(() => { let seen = null; try { seen = localStorage.getItem('motion'); } catch { /* Storage is blocked. */ } set(ask && seen ? 'asked' : still() ? 'calm' : 'full'); }, [ask]);
+  if (!state) return null;
+  if (!ask) return <button className="motion-off" onClick={() => choose(state === 'calm' ? 'full' : 'calm')}>{state === 'calm' ? 'Turn animations on' : 'Turn animations off'}</button>;
+  if (state !== 'calm') return null;
+  return (
+    <div className="motion-ask" role="region" aria-label="Animations">
+      <span>Your device has animations turned off.</span><button className="btn sm" onClick={() => choose('full')}>Play them</button>
+      <button className="x" aria-label="Keep animations off" onClick={() => { try { localStorage.setItem('motion', 'calm'); } catch { /* Asks again next time. */ } set('asked'); }}>&times;</button>
+    </div>
+  );
+}
+
+/** Sections and cards below the screen wait, then arrive one after another when they are reached. */
+export function Reveal() {
+  const path = usePathname();
+  useEffect(() => {
+    if (still() || !('IntersectionObserver' in window)) return;
+    const show = (el: HTMLElement, wait: number) => { io.unobserve(el); el.style.setProperty('--d', `${wait}ms`); el.dataset.r = 'in'; };
+    const io = new IntersectionObserver((all) => {
+      const hit = all.filter((e) => e.isIntersecting).map((e) => e.target as HTMLElement);
+      if (!hit.length) return;
+      // Anything passed on the way here during a fast scroll is shown too.
+      const last = Math.max(...hit.map((el) => found.indexOf(el)));
+      found.slice(0, last).filter((el) => el.dataset.r === 'wait' && el.getBoundingClientRect().bottom < 0).forEach((el) => show(el, 0));
+      hit.forEach((el, i) => show(el, Math.min(i, 8) * 90));
+    }, { rootMargin: '0px 0px -10% 0px' });
+    const found = [...document.querySelectorAll<HTMLElement>('.fade, .pop > *')].filter((el) => el.getBoundingClientRect().top > innerHeight);
+    found.forEach((el) => { el.dataset.r = 'wait'; io.observe(el); });
+    return () => { io.disconnect(); found.forEach((el) => delete el.dataset.r); };
+  }, [path]);
+  return null;
+}
+
+/** Two large lines that drift in opposite directions and speed up while the visitor scrolls. */
+export function Velocity({ rows }: { rows: string[][] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (still()) return;
+    let y = scrollY; let speed = 1; let raf = 0;
+    const lines = [...ref.current!.children].flatMap((c) => c.getAnimations());
+    const ease = () => { speed += (1 - speed) * 0.06; const done = speed < 1.03; if (done) speed = 1; lines.forEach((a) => { a.playbackRate = speed; }); raf = done ? 0 : requestAnimationFrame(ease); };
+    const go = () => { speed = Math.min(9, speed + Math.abs(scrollY - y) * 0.03); y = scrollY; if (!raf) raf = requestAnimationFrame(ease); };
+    addEventListener('scroll', go, { passive: true });
+    return () => { removeEventListener('scroll', go); cancelAnimationFrame(raf); };
+  }, []);
+  return <div className="velocity" aria-hidden="true" ref={ref}>{rows.map((r, n) => <div key={n}>{[...r, ...r].map((w, i) => <span key={i}>{w}</span>)}</div>)}</div>;
+}
+
+/** Items arrive at the top one after another, as they would in a live feed. */
+export function Feed({ items }: { items: [string, string][] }) {
+  const ref = useRef<HTMLUListElement>(null); const [at, set] = useState(0);
+  useEffect(() => {
+    if (still()) return;
+    let seen = false; const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; }); io.observe(ref.current!);
+    const id = setInterval(() => { if (seen && !document.hidden) set((n) => n + 1); }, 2400);
+    return () => { io.disconnect(); clearInterval(id); };
+  }, []);
+  useEffect(() => {
+    if (!at) return;
+    [...ref.current!.children].forEach((c, i) => c.animate(i ? [{ transform: 'translateY(-94px)' }, { transform: 'none' }] : [{ transform: 'translateY(-30px) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.2,.7,.2,1)' }));
+  }, [at]);
+  return <ul className="feed" ref={ref}>{[0, 1, 2, 3].map((i) => { const [tag, text] = items[(((i - at) % items.length) + items.length) % items.length]; return <li key={i}><b>{tag}</b><span>{text}</span></li>; })}</ul>;
+}
 const HUB: [number, number] = [18.52, 73.86];
 const CITIES: [number, number][] = [[40.7, -74], [51.5, -0.1], [35.7, 139.7], [-23.5, -46.6], [-33.9, 151.2], [1.35, 103.8], [25.2, 55.3], [-1.3, 36.8], [52.5, 13.4], [37.8, -122.4]];
 

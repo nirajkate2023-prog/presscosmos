@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
+import { Velocity } from '@/components/motion';
 import { INDUSTRIES } from '@/content/industries';
 import type { Card } from '@/lib/data';
 import { PLANS } from '@/lib/site';
@@ -50,16 +51,25 @@ export const StackSteps = ({ title, children }: { title?: string; children?: Rea
   </div>
 );
 
-/** Two large lines that slide in opposite directions as the visitor scrolls. */
-export function Velocity() {
-  const row = (from: number) => [...INDUSTRIES.slice(from), ...INDUSTRIES.slice(0, from)].map((i) => <span key={i.slug}>{i.word}</span>);
-  return <div className="velocity" aria-hidden="true"><div>{row(0)}</div><div>{row(6)}</div></div>;
-}
+const words = (from: number) => [...INDUSTRIES.slice(from), ...INDUSTRIES.slice(0, from)].map((i) => i.word);
+export const VelocityRows = () => <Velocity rows={[words(0), words(6)]} />;
 
-/** A turning, curved wall of release pictures. Only shown once enough releases have an image. */
+const KINDS: [string, string][] = [
+  ['Product launch', 'What is new, who it is for and when it is available'], ['Funding round', 'How much, from whom and what it pays for'], ['New appointment', 'Who is joining and what they will lead'],
+  ['Partnership', 'What two companies will do together'], ['Event', 'Dates, place, speakers and how to attend'], ['Research', 'The main finding and how it was measured'],
+  ['Award', 'Who gave it and what it recognises'], ['Expansion', 'New offices, stores, markets or routes'], ['Acquisition', 'Who is buying whom, and what changes'],
+  ['Milestone', 'A figure worth reporting, with its source'], ['Campaign', 'The cause, the goal and how to help'], ['Company results', 'The period, the numbers and the outlook'],
+];
+/** A turning, curved wall of release pictures. Shows the kinds of news we publish until enough releases have an image. */
 export function Dome({ rows }: { rows: Card[] }) {
   const pics = rows.filter((r) => r.image_id);
-  if (pics.length < 6) return null;
+  if (pics.length < 6) return (
+    <section className="wrap section" style={{ paddingTop: 0 }}>
+      <div className="head-row fade"><h2>News worth announcing</h2><Link className="link" href="/blog">Read our guides</Link></div>
+      <div className="dome kinds"><ul className="ring">{KINDS.map(([t, d], i) => (
+        <li key={t} style={{ '--a': `${i * 30}deg`, '--tone': ['#a8491f', '#31508f', '#8f2f4f'][i % 3] } as CSSProperties}><div className="kind"><b>{t}</b><span>{d}</span></div></li>))}</ul></div>
+    </section>
+  );
   const panels = Array.from({ length: 12 }, (_, i) => pics[i % pics.length]);
   return (
     <section className="wrap section" style={{ paddingTop: 0 }}>
@@ -74,7 +84,7 @@ export function Dome({ rows }: { rows: Card[] }) {
 
 export function Plans() {
   return (
-    <div className="plans">
+    <div className="plans pop">
       {PLANS.map((p) => {
         const card = (
           <div className="plan spot" key={p.id}>

@@ -3,7 +3,7 @@ import { Newsreader, Schibsted_Grotesk } from 'next/font/google';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Header } from '@/components/header';
-import { Spotlight } from '@/components/motion';
+import { MotionSwitch, Reveal, Spotlight } from '@/components/motion';
 import { JsonLd, Logo } from '@/components/ui';
 import { INDUSTRIES } from '@/content/industries';
 import { SITE } from '@/lib/site';
@@ -29,10 +29,14 @@ const COLS: [string, [string, string][]][] = [
   ['Company', [['About', '/about'], ['Questions and answers', '/faq'], ['Contact', '/contact'], ['Privacy', '/privacy'], ['Terms', '/terms'], ['Refunds', '/refunds']]],
 ];
 
+/** Runs before the page is drawn: the visitor's saved choice wins, then the device setting. */
+const MOTION = "(function(){var m=null;try{m=localStorage.getItem('motion')}catch(e){}document.documentElement.dataset.motion=m==='full'||m==='calm'?m:matchMedia('(prefers-reduced-motion: reduce)').matches?'calm':'full'})()";
+
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${read.variable}`}>
+    <html lang="en" className={`${sans.variable} ${read.variable}`} suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: MOTION }} />
         <a className="skip" href="#main">Skip to content</a>
         <Header logo={<Logo />} industries={INDUSTRIES.slice(0, 7).map((i) => [i.name, `/industry/${i.slug}`])} />
         <div id="main">{children}</div>
@@ -44,10 +48,10 @@ export default function Layout({ children }: { children: ReactNode }) {
                 <nav key={t} aria-label={t}><h2>{t}</h2><ul className="links">{links.map(([n, h]) => <li key={h}>{h.endsWith('.xml') ? <a href={h}>{n}</a> : <Link href={h} prefetch={false}>{n}</Link>}</li>)}</ul></nav>
               ))}
             </div>
-            <p className="muted small">© {new Date().getUTCFullYear()} {SITE.name}. Releases are the responsibility of the companies that issue them.</p>
+            <div className="row between"><p className="muted small">© {new Date().getUTCFullYear()} {SITE.name}. Releases are the responsibility of the companies that issue them.</p><MotionSwitch /></div>
           </div>
         </footer>
-        <Spotlight />
+        <Spotlight /><Reveal /><MotionSwitch ask />
         <JsonLd data={[
           { '@context': 'https://schema.org', '@type': 'Organization', '@id': `${SITE.url}/#org`, name: SITE.name, url: SITE.url, logo: `${SITE.url}/icon.svg`, description: SITE.description },
           { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, url: SITE.url, publisher: { '@id': `${SITE.url}/#org` } },

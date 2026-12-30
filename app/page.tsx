@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
-import { CountUp, FlapBoard, Globe, Rotating } from '@/components/motion';
-import { Beams, Dome, IndustryBento, Plans, StackSteps, Velocity } from '@/components/sections';
-import { Aurora, Cta, FaqList, JsonLd, LeadStory, ReleaseList, Split, StarButton, faqLd } from '@/components/ui';
+import { CountUp, Feed, FlapBoard, Globe, Rotating } from '@/components/motion';
+import { Beams, Dome, IndustryBento, Plans, StackSteps, VelocityRows } from '@/components/sections';
+import { Aurora, Cta, FaqList, JsonLd, LeadStory, ReleaseList, Split, StarButton, Stars, faqLd } from '@/components/ui';
 import { HOME_FAQS } from '@/content/faqs';
 import { INDUSTRIES, industryName } from '@/content/industries';
 import { frontReleases, livePosts, totals } from '@/lib/data';
@@ -23,10 +23,10 @@ export default async function Home() {
   return (
     <main>
       <section className="hero">
-        <Aurora />
+        <Aurora /><Stars />
         <div className="wrap">
           <div className="hero-copy">
-            <h1><Split text="Your" /> <Rotating words={INDUSTRIES.slice(0, 8).map((i) => i.word)} /> <Split text="news, ready for the world to read." from={2} /></h1>
+            <h1><Split text="Your" /> <Rotating words={INDUSTRIES.slice(0, 8).map((i) => i.word)} /> <span className="rest"><Split text="news, ready for the world to read." from={2} /></span></h1>
             <p className="lead">Press Cosmos publishes press releases from companies in any country. An editor checks each one, then it gets a permanent page that people, search engines and AI assistants can read.</p>
             <div className="row"><StarButton href="/submit">Submit a press release</StarButton><Link className="btn ghost" href="/news">Read the latest news</Link></div>
           </div>
@@ -51,7 +51,10 @@ export default async function Home() {
         {lead ? (
           <div className={`front${rest.length ? '' : ' single'}`}><LeadStory r={lead} />{rest.length > 0 && <ReleaseList rows={rest.slice(0, 4)} animate />}</div>
         ) : (
-          <div className="empty"><h3>The first releases are on their way</h3><p className="muted">Published announcements will appear here, newest first. Yours could be the first one.</p><Link className="btn sm" href="/submit">Submit a press release</Link></div>
+          <div className="first fade">
+            <div><h3>The first releases are on their way</h3><p className="muted">Published announcements will appear here, newest first. These are the kinds of news each industry can send us. Yours could be the first one.</p><Link className="btn sm" href="/submit">Submit a press release</Link></div>
+            <Feed items={INDUSTRIES.map((i) => [i.name, i.angles[0]])} />
+          </div>
         )}
       </section>
 
@@ -88,11 +91,11 @@ export default async function Home() {
 
       {posts.length > 0 && <section className="wrap section" style={{ paddingTop: 0 }}>
         <div className="head-row"><h2>Guides for better releases</h2><Link className="link" href="/blog">See all articles</Link></div>
-        <div className="cards">{posts.map((p) => <Link key={p.id} href={`/blog/${p.slug}`} className="card spot"><span className="muted small">{formatDate(p.published_at)}</span><h3>{p.title}</h3><p className="muted">{p.summary}</p></Link>)}</div>
+        <div className="cards pop">{posts.map((p) => <Link key={p.id} href={`/blog/${p.slug}`} className="card spot"><span className="muted small">{formatDate(p.published_at)}</span><h3>{p.title}</h3><p className="muted">{p.summary}</p></Link>)}</div>
       </section>}
 
       <section className="wrap section aside-head" style={{ paddingTop: 0 }}><div className="stack"><h2>Questions people ask first</h2><Link className="link" href="/faq">See all questions</Link></div><FaqList items={HOME_FAQS} /></section>
-      <Velocity />
+      <VelocityRows />
       <Cta />
       <JsonLd data={faqLd(HOME_FAQS)} />
     </main>
