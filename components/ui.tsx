@@ -8,10 +8,7 @@ import { jsonLd } from '@/lib/text.mjs';
 
 export function Logo() {
   return (
-    <Link href="/" className="logo">
-      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 21a12.5 12.5 0 0 1 24 0Z" fill="#ff7a3d" /><path d="M4 24.5h24" stroke="#f1eee8" strokeWidth="2.2" strokeLinecap="round" /><circle cx="24" cy="7.5" r="1.7" fill="#9cc4ff" /></svg>
-      {SITE.name}
-    </Link>
+    <Link href="/" className="logo"><img src="/logo.svg" alt={SITE.name} width={612} height={78} /></Link>
   );
 }
 
