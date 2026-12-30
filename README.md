@@ -16,11 +16,11 @@ Built with Next.js, PostgreSQL (Supabase works) and Better Auth.
 
 Put these in the host's environment variable settings. Never commit them.
 
-1. **Deploy as a Node.js app** (Node 22 or 24) with the settings above. Build command `npm run build`, start command `npm start`.
+1. **Deploy it** with the settings above. Vercel detects everything. On another Node.js host (Node 22 or 24), use the build command `npm run build` and the start command `npm start`.
 2. **The build creates the tables** and adds four starter guides to the blog. It never touches tables from the previous website.
 3. **Create your admin account.** Sign up on the website with an address listed in `ADMIN_EMAILS` and confirm it. The admin panel is at `/admin`.
 
-This is not a static website, so GitHub Pages and a plain `public_html` folder cannot run it. On Hostinger, add it as a Node.js web app.
+This is not a static website, so GitHub Pages and a plain `public_html` folder cannot run it.
 
 ## Work on it locally
 

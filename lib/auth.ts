@@ -3,15 +3,16 @@ import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
 import { emailProblem } from './email-check';
-import { one, pool } from './db';
+import { hasDb, one, pool } from './db';
 import { sendMail } from './mail';
 import { SITE } from './site';
 
 export const auth = betterAuth({
   appName: SITE.name,
   baseURL: SITE.url,
-  secret: process.env.BETTER_AUTH_SECRET || (process.env.NEXT_PHASE === 'phase-production-build' ? 'x'.repeat(40) : undefined),
+  secret: process.env.BETTER_AUTH_SECRET || (process.env.NEXT_PHASE === 'phase-production-build' || !hasDb ? 'x'.repeat(40) : undefined),
   database: pool,
   user: {
     modelName: 'pc_user',
@@ -31,9 +32,9 @@ export const auth = betterAuth({
     minPasswordLength: 10,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
-      void sendMail(user.email, 'Reset your Press Cosmos password',
+      after(() => sendMail(user.email, 'Reset your Press Cosmos password',
         [`Hello ${user.name},`, 'Use this link to choose a new password. It works for one hour. If you did not ask for it, you can ignore this email.'],
-        { label: 'Choose a new password', url });
+        { label: 'Choose a new password', url }));
     },
   },
   emailVerification: {
@@ -41,9 +42,9 @@ export const auth = betterAuth({
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      void sendMail(user.email, 'Confirm your email for Press Cosmos',
+      after(() => sendMail(user.email, 'Confirm your email for Press Cosmos',
         [`Hello ${user.name},`, 'Confirm this email address to finish creating your account. The link works for one hour.'],
-        { label: 'Confirm my email', url });
+        { label: 'Confirm my email', url }));
     },
   },
   rateLimit: {
@@ -84,6 +85,7 @@ const admins = () => (process.env.ADMIN_EMAILS || '').toLowerCase().split(',').m
 export const isAdmin = (u: User) => u.emailVerified && admins().includes(u.email.toLowerCase());
 
 export async function currentUser(): Promise<User | null> {
+  if (!hasDb) { await headers(); return null; }
   const s = await auth.api.getSession({ headers: await headers() });
   const u = s?.user as User | undefined;
   return u && u.emailVerified && !u.blocked ? u : null;

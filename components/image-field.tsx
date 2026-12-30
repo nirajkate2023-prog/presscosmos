@@ -5,14 +5,14 @@ export function ImageField({ id, alt, onChange }: { id: string | null; alt: stri
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const pick = async (f?: File) => {
     if (!f) return; setError('');
-    if (f.size > 6_000_000) return setError('The image is larger than 6 MB. Choose a smaller one.');
+    if (f.size > 4_000_000) return setError('The image is larger than 4 MB. Choose a smaller one.');
     setBusy(true); const d = new FormData(); d.set('file', f);
     try { const r = await uploadImage(d); if (r.ok) onChange({ image_id: r.id }); else setError(r.error); } catch { setError('The upload failed. Try again.'); }
     setBusy(false);
   };
   return (
     <div className="stack">
-      <div className="field"><label htmlFor="file">Image (optional)</label><span className="hint">JPG, PNG or WebP, up to 6 MB. Wide images work best. Only use images you have the right to publish.</span>
+      <div className="field"><label htmlFor="file">Image (optional)</label><span className="hint">JPG, PNG or WebP, up to 4 MB. Wide images work best. Only use images you have the right to publish.</span>
         <input className="input" id="file" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => pick(e.target.files?.[0])} /></div>
       {busy && <p role="status" className="muted">Uploading the image</p>}{error && <p className="note bad" role="alert">{error}</p>}
       {id && <><img src={`/media/${id}`} alt="" style={{ borderRadius: 12, maxHeight: 260, width: 'auto' }} />

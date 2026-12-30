@@ -3,13 +3,14 @@ import pg from 'pg';
 
 const g = globalThis as unknown as { pcPool?: pg.Pool };
 export const hasDb = !!process.env.DATABASE_URL;
-export const pool = (g.pcPool ??= new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 8 }));
+export const pool = (g.pcPool ??= new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 }));
 
 export async function q<T = any>(text: string, params: unknown[] = []): Promise<T[]> {
-  // Lets the site build on a host that adds the database only at run time.
+  // Without a database the public pages still open, but empty, so a preview can be looked at.
   if (!hasDb) {
-    if (process.env.NEXT_PHASE === 'phase-production-build') return [];
-    throw new Error('DATABASE_URL is not set');
+    if (!/^\s*select/i.test(text)) throw new Error('DATABASE_URL is not set');
+    console.error('DATABASE_URL is not set. Showing empty content.');
+    return [];
   }
   return (await pool.query(text, params)).rows as T[];
 }

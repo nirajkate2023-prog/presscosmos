@@ -95,7 +95,7 @@ export async function uploadImage(form: FormData): Promise<Result> {
   const user = await currentUser(); if (!user) return fail('Your login has expired. Log in again.');
   const file = form.get('file');
   if (!(file instanceof File) || !file.size) return fail('Choose an image file.');
-  if (file.size > 6_000_000) return fail('The image is larger than 6 MB. Choose a smaller one.');
+  if (file.size > 4_000_000) return fail('The image is larger than 4 MB. Choose a smaller one.');
   const n = await one<{ n: number }>("select count(*)::int as n from pc_images where user_id = $1 and created_at > now() - interval '1 day'", [user.id]);
   if (n!.n >= 40) return fail('You have uploaded 40 images today. Try again tomorrow.');
   try {
