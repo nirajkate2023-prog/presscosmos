@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node --env-file-if-exists=.env scripts/setup.mjs --optional && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "setup": "node --env-file-if-exists=.env scripts/setup.mjs",

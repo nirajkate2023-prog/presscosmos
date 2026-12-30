@@ -4,6 +4,10 @@ import pg from 'pg';
 import { posts } from '../content/posts.mjs';
 
 if (!process.env.DATABASE_URL) {
+  if (process.argv.includes('--optional')) {
+    console.log('DATABASE_URL is not set, so the database was not prepared.');
+    process.exit(0);
+  }
   console.error('DATABASE_URL is not set. See .env.example.');
   process.exit(1);
 }
