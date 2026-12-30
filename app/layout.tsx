@@ -3,6 +3,7 @@ import { Newsreader, Schibsted_Grotesk } from 'next/font/google';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Header } from '@/components/header';
+import { Intro } from '@/components/intro';
 import { MotionSwitch, Reveal, Spotlight } from '@/components/motion';
 import { JsonLd, Logo } from '@/components/ui';
 import { INDUSTRIES } from '@/content/industries';
@@ -29,8 +30,9 @@ const COLS: [string, [string, string][]][] = [
   ['Company', [['About', '/about'], ['Questions and answers', '/faq'], ['Contact', '/contact'], ['Privacy', '/privacy'], ['Terms', '/terms'], ['Refunds', '/refunds']]],
 ];
 
-/** Runs before the page is drawn: the visitor's saved choice wins, then the device setting. */
-const MOTION = "(function(){var m=null;try{m=localStorage.getItem('motion')}catch(e){}document.documentElement.dataset.motion=m==='full'||m==='calm'?m:matchMedia('(prefers-reduced-motion: reduce)').matches?'calm':'full'})()";
+/** Runs before the page is drawn. Animations: the visitor's saved choice wins, then the device setting.
+    Intro: once per visit and on reload, but not on single articles, where people come to read, nor in the account area. */
+const MOTION = "(function(){var d=document.documentElement.dataset,m=null;try{m=localStorage.getItem('motion')}catch(e){}d.motion=m==='full'||m==='calm'?m:matchMedia('(prefers-reduced-motion: reduce)').matches?'calm':'full';if(d.motion==='calm'||document.hidden||/^\\/((news|blog)\\/.|admin|dashboard)/.test(location.pathname))return;try{var n=performance.getEntriesByType('navigation')[0];if(sessionStorage.getItem('intro')&&!(n&&n.type==='reload'))return;sessionStorage.setItem('intro','1')}catch(e){return}d.intro='play'})()";
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
@@ -39,6 +41,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: MOTION }} />
         <a className="skip" href="#main">Skip to content</a>
         <Header logo={<Logo />} industries={INDUSTRIES.slice(0, 7).map((i) => [i.name, `/industry/${i.slug}`])} />
+        <Intro />
         <div id="main">{children}</div>
         <footer className="foot">
           <div className="wrap stack" style={{ gap: '3rem' }}>

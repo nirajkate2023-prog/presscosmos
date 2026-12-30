@@ -163,6 +163,35 @@ ul[class], ol[class] { list-style: none; padding: 0; }
 .feed li b { color: var(--ice); font-weight: 550; font-size: .9rem; } .feed li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 739px) { .first { grid-template-columns: 1fr; } }
 
+/* Intro: the logo forms from two comets, then flies to the header */
+.intro { display: none; position: fixed; inset: 0; z-index: 100; place-items: center; overflow: hidden; }
+html[data-intro] .intro { display: grid; }
+html[data-intro] .top .logo { opacity: 0; }
+html[data-intro='play'] #main * { animation-play-state: paused; }
+.intro-sky { position: absolute; inset: 0; background: radial-gradient(70vmax 50vmax at 28% 112%, rgb(255 122 61 / .3), transparent 70%), radial-gradient(60vmax 46vmax at 88% -8%, rgb(76 122 214 / .22), transparent 70%), var(--ink); }
+.intro-sky .stars { mask-image: none; z-index: 0; }
+.intro-logo { position: relative; width: min(620px, 78vw); aspect-ratio: 612 / 78; }
+.intro-logo svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.intro .comet { --d: 0ms; } .intro .c1 { --d: 140ms; }
+.intro .comet path:not(.tail) { fill: none; stroke: var(--dawn); stroke-linecap: round; }
+.intro .head { stroke-width: 27; stroke-dasharray: .01 300; animation: intro-head .85s cubic-bezier(.2, .55, .25, 1) var(--d) both; }
+.intro .trail path { --l: 9px; stroke-dasharray: var(--l) 300; animation: intro-trail .85s cubic-bezier(.2, .55, .25, 1) var(--d) both; }
+.intro .trail .t1 { --l: 46px; stroke-width: 2.5; stroke: #ffd9c2; opacity: .55; } .intro .trail .t2 { --l: 30px; stroke-width: 7; opacity: .3; } .intro .trail .t3 { --l: 17px; stroke-width: 13; opacity: .4; } .intro .trail .t4 { --l: 7px; stroke-width: 20; opacity: .6; }
+.intro .trail { animation: intro-gone .35s linear calc(var(--d) + 560ms) both; }
+.intro .tail { fill: var(--text); transform-origin: 30px 13.5px; animation: intro-tail .5s cubic-bezier(.3, 1.5, .5, 1) calc(var(--d) + 690ms) both; }
+.intro .ring-out { fill: none; stroke: var(--dawn-soft); stroke-width: 3; transform-origin: 30px 13.5px; animation: intro-ring .7s ease-out calc(var(--d) + 700ms) both; }
+.intro-word { position: absolute; inset: 0; background: url(/logo.svg) center / 100% 100% no-repeat; clip-path: inset(-20% 0 -20% 18.5%); mask-image: linear-gradient(100deg, #000 42%, rgb(0 0 0 / .25) 47%, transparent 54%); mask-size: 260% 100%; animation: intro-word .75s cubic-bezier(.4, .1, .3, 1) .85s both; }
+html[data-intro='out'] .intro { pointer-events: none; }
+html[data-intro='out'] .intro-sky { animation: intro-gone .5s ease-in .04s both; }
+html[data-intro='out'] .intro-logo { animation: intro-fly .6s cubic-bezier(.65, 0, .2, 1) both; }
+@keyframes intro-head { from { stroke-dashoffset: 0px; } to { stroke-dashoffset: -99.9px; } }
+@keyframes intro-trail { from { stroke-dashoffset: var(--l); } to { stroke-dashoffset: calc(var(--l) - 99.9px); } }
+@keyframes intro-gone { to { opacity: 0; } }
+@keyframes intro-tail { from { transform: rotate(-24deg) scale(0); } }
+@keyframes intro-ring { 0% { opacity: 0; transform: none; } 15% { opacity: .9; } 100% { opacity: 0; transform: scale(3.6); } }
+@keyframes intro-word { from { mask-position: 100% 0; filter: brightness(2.2); } to { mask-position: 0 0; filter: none; } }
+@keyframes intro-fly { to { transform: translate(var(--x, 0), var(--y, -40vh)) scale(var(--s, .5)); } }
+
 /* Marquee */
 .ticker { border-block: 1px solid var(--line); background: var(--raised); display: flex; align-items: center; }
 .ticker-view { overflow: hidden; flex: 1; mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
