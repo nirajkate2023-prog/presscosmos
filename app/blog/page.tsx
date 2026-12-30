@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { PageHead } from '@/components/ui';
 import { livePosts } from '@/lib/data';
 import { formatDate } from '@/lib/site';
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Blog: writing and publishing press releases', description: 'Practical guides to writing press releases, getting found in search and AI answers, and timing an announcement.', alternates: { canonical: '/blog' } };
 export default async function Blog() {
   const posts = await livePosts();

@@ -4,8 +4,7 @@ import { notFound } from 'next/navigation';
 import { Cta, PageHead, ReleaseList } from '@/components/ui';
 import { INDUSTRIES, industry } from '@/content/industries';
 import { findReleases } from '@/lib/data';
-export const revalidate = 300;
-export const generateStaticParams = () => INDUSTRIES.map(({ slug }) => ({ slug }));
+export const dynamic = 'force-dynamic';
 type P = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const i = industry((await params).slug); if (!i) return {};

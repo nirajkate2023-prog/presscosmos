@@ -10,8 +10,7 @@ import { findReleases, releaseBySlug } from '@/lib/data';
 import { abs, SITE } from '@/lib/site';
 import { plainText, wordCount } from '@/lib/text.mjs';
 
-export const revalidate = 300;
-export const generateStaticParams = async () => [];
+export const dynamic = 'force-dynamic';
 type P = { params: Promise<{ slug: string }> };
 const load = cache(async (p: P['params']) => { const { slug } = await p; let s = slug; try { s = decodeURIComponent(slug); } catch {} return releaseBySlug(s); });
 

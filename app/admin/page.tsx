@@ -6,8 +6,8 @@ import type { Release } from '@/lib/data';
 export default async function Admin() {
   await requireAdmin();
   const [n, queue] = await Promise.all([
-    one<Record<string, number>>(`select (select count(*)::int from pc_releases where status='submitted') waiting, (select count(*)::int from pc_releases where status='published') live,
-      (select coalesce(sum(views),0)::int from pc_releases) views, (select count(*)::int from pc_user where "emailVerified") users, (select count(*)::int from pc_messages where not handled) messages`),
+    one<Record<string, number>>(`select (select count(*) from pc_releases where status='submitted') waiting, (select count(*) from pc_releases where status='published') live,
+      (select cast(coalesce(sum(views),0) as signed) from pc_releases) views, (select count(*) from pc_user where emailVerified) users, (select count(*) from pc_messages where not handled) messages`),
     q<Release>("select * from pc_releases where status='submitted' order by (plan='featured') desc, submitted_at limit 10"),
   ]);
   return <>

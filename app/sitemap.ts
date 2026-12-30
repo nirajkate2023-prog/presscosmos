@@ -3,7 +3,7 @@ import { DOCS } from '@/content/legal';
 import { INDUSTRIES } from '@/content/industries';
 import { q } from '@/lib/db';
 import { abs } from '@/lib/site';
-export const revalidate = 900;
+export const dynamic = 'force-dynamic';
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [rel, posts, cos] = await Promise.all([
     q<{ slug: string; updated_at: Date }>("select slug, updated_at from pc_releases where status='published' order by published_at desc limit 45000"),

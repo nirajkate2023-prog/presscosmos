@@ -9,7 +9,7 @@ import { INDUSTRIES, industryName } from '@/content/industries';
 import { frontReleases, livePosts, totals } from '@/lib/data';
 import { formatDate, LANGUAGES } from '@/lib/site';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 export default async function Home() {

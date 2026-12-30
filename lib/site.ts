@@ -1,6 +1,6 @@
 export const SITE = {
   name: 'Press Cosmos',
-  url: (process.env.SITE_URL || (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : 'https://presscosmos.com')).replace(/\/$/, ''),
+  url: (process.env.SITE_URL || 'https://presscosmos.com').replace(/\/$/, ''),
   tagline: 'Press release publishing for companies anywhere in the world',
   description:
     'Publish a press release that people, search engines and AI assistants can read. Every release is checked by an editor and gets its own permanent page.',

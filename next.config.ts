@@ -21,7 +21,7 @@ const old: Record<string, string> = {
 
 export default {
   poweredByHeader: false,
-  serverExternalPackages: ['pg', 'sharp', 'nodemailer', 'sanitize-html', 'disposable-email-domains'],
+  serverExternalPackages: ['mysql2', 'sharp', 'nodemailer', 'sanitize-html', 'disposable-email-domains'],
   experimental: { serverActions: { bodySizeLimit: '7mb' } },
   headers: async () => [{
     source: '/:path*',

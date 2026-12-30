@@ -6,8 +6,7 @@ import { Crumbs, JsonLd } from '@/components/ui';
 import { livePosts, postBySlug } from '@/lib/data';
 import { abs, formatDate, SITE } from '@/lib/site';
 import { cleanHtml, wordCount } from '@/lib/text.mjs';
-export const revalidate = 300;
-export const generateStaticParams = async () => [];
+export const dynamic = 'force-dynamic';
 type P = { params: Promise<{ slug: string }> };
 const load = cache(async (p: P['params']) => { const { slug } = await p; let s = slug; try { s = decodeURIComponent(slug); } catch {} return postBySlug(s); });
 export async function generateMetadata({ params }: P): Promise<Metadata> {

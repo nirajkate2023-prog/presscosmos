@@ -1,7 +1,7 @@
 import { INDUSTRIES } from '@/content/industries';
 import { frontReleases, livePosts } from '@/lib/data';
 import { abs, PLANS, SITE } from '@/lib/site';
-export const revalidate = 900;
+export const dynamic = 'force-dynamic';
 export async function GET() {
   const [news, posts] = await Promise.all([frontReleases(20), livePosts(20)]);
   const li = (t: string, u: string, d = '') => `- [${t.replace(/[[\]\n]/g, ' ')}](${abs(u)})${d ? `: ${d.replace(/\n/g, ' ')}` : ''}`;

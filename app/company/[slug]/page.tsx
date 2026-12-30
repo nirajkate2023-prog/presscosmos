@@ -3,8 +3,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { PageHead, ReleaseList } from '@/components/ui';
 import { findReleases } from '@/lib/data';
-export const revalidate = 300;
-export const generateStaticParams = async () => [];
+export const dynamic = 'force-dynamic';
 type P = { params: Promise<{ slug: string }> };
 const load = cache(async (p: P['params']) => { const { slug } = await p; let s = slug; try { s = decodeURIComponent(slug); } catch {} return { s, ...(await findReleases({ company: s })) }; });
 export async function generateMetadata({ params }: P): Promise<Metadata> {

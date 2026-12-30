@@ -1,4 +1,5 @@
 'use server';
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -6,8 +7,8 @@ import sharp from 'sharp';
 import { INDUSTRIES } from '@/content/industries';
 import { currentUser, isAdmin, requireAdmin } from '@/lib/auth';
 import { COUNTRIES } from '@/lib/countries';
-import type { Post, Release } from '@/lib/data';
-import { one, q } from '@/lib/db';
+import type { Release } from '@/lib/data';
+import { one, run } from '@/lib/db';
 import { sendMail } from '@/lib/mail';
 import { abs, LANGUAGES, PLANS } from '@/lib/site';
 import { cleanHtml, safeUrl, slugify, wordCount } from '@/lib/text.mjs';
@@ -54,17 +55,18 @@ export async function saveRelease(id: string | null, data: Record<string, unknow
   if (v.image_id && !(await one('select 1 from pc_images where id = $1 and ($2 or user_id = $3)', [v.image_id, admin, user.id]))) v.image_id = null;
   const vals = FIELDS.map((f) => v[f]);
   if (!id) {
-    const n = await one<{ n: number }>("select count(*)::int as n from pc_releases where user_id = $1 and created_at > now() - interval '1 day'", [user.id]);
+    const n = await one<{ n: number }>("select count(*) as n from pc_releases where user_id = $1 and created_at > utc_timestamp(3) - interval 1 day", [user.id]);
     if (!admin && n!.n >= 20) return fail('You have started 20 releases today. Finish one of those, or try again tomorrow.');
-    const row = await one<{ id: string }>(`insert into pc_releases (user_id, ${FIELDS.join(', ')}) values ($1, ${FIELDS.map((_, i) => `$${i + 2}`).join(', ')}) returning id`, [user.id, ...vals]);
-    return { ok: true, id: row!.id };
+    const fresh = randomUUID();
+    await run(`insert into pc_releases (id, user_id, created_at, updated_at, ${FIELDS.join(', ')}) values ($1, $2, utc_timestamp(3), utc_timestamp(3), ${FIELDS.map((_, i) => `$${i + 3}`).join(', ')})`, [fresh, user.id, ...vals]);
+    return { ok: true, id: fresh };
   }
   if (!UUID.test(id)) return fail('Release not found.');
-  const row = await one<{ id: string; status: string }>(
-    `update pc_releases set ${FIELDS.map((f, i) => `${f} = $${i + 4}`).join(', ')}, updated_at = now()
-     where id = $1 and ($2 or (user_id = $3 and status in ('draft', 'changes'))) returning id, status`, [id, admin, user.id, ...vals]);
-  if (!row) return fail('This release can no longer be edited here.');
-  if (row.status === 'published') revalidatePath('/', 'layout');
+  const changed = await run(
+    `update pc_releases set ${FIELDS.map((f, i) => `${f} = $${i + 4}`).join(', ')}, updated_at = utc_timestamp(3)
+     where id = $1 and ($2 or (user_id = $3 and status in ('draft', 'changes')))`, [id, admin, user.id, ...vals]);
+  if (!changed) return fail('This release can no longer be edited here.');
+  if (admin) revalidatePath('/', 'layout');
   return { ok: true, id };
 }
 
@@ -75,7 +77,7 @@ export async function submitRelease(id: string): Promise<Result> {
   const r = await one<Release>("select * from pc_releases where id = $1 and user_id = $2 and status in ('draft', 'changes')", [id, user.id]);
   if (!r) return fail('This release has already been submitted.');
   const bad = problem(r); if (bad) return bad;
-  const done = await one("update pc_releases set status = 'submitted', submitted_at = now(), updated_at = now() where id = $1 and status in ('draft', 'changes') returning id", [id]);
+  const done = await run("update pc_releases set status = 'submitted', submitted_at = utc_timestamp(3), updated_at = utc_timestamp(3) where id = $1 and status in ('draft', 'changes')", [id]);
   if (!done) return fail('This release has already been submitted.');
   await sendMail(user.email, 'We received your press release', [`Hello ${user.name},`, `“${r.title}” is with our editors. We will email you when it is reviewed.`], { label: 'See its status', url: abs(`/dashboard/${id}`) });
   for (const to of (process.env.ADMIN_EMAILS || '').split(',').map((s) => s.trim()).filter(Boolean)) {
@@ -87,7 +89,7 @@ export async function submitRelease(id: string): Promise<Result> {
 
 export async function deleteDraft(form: FormData) {
   const user = await currentUser(); const id = String(form.get('id'));
-  if (user && UUID.test(id)) await q("delete from pc_releases where id = $1 and user_id = $2 and status in ('draft', 'changes', 'rejected')", [id, user.id]);
+  if (user && UUID.test(id)) await run("delete from pc_releases where id = $1 and user_id = $2 and status in ('draft', 'changes', 'rejected')", [id, user.id]);
   redirect('/dashboard');
 }
 
@@ -96,7 +98,7 @@ export async function uploadImage(form: FormData): Promise<Result> {
   const file = form.get('file');
   if (!(file instanceof File) || !file.size) return fail('Choose an image file.');
   if (file.size > 4_000_000) return fail('The image is larger than 4 MB. Choose a smaller one.');
-  const n = await one<{ n: number }>("select count(*)::int as n from pc_images where user_id = $1 and created_at > now() - interval '1 day'", [user.id]);
+  const n = await one<{ n: number }>("select count(*) as n from pc_images where user_id = $1 and created_at > utc_timestamp(3) - interval 1 day", [user.id]);
   if (n!.n >= 40) return fail('You have uploaded 40 images today. Try again tomorrow.');
   try {
     const img = sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 50_000_000 });
@@ -104,8 +106,9 @@ export async function uploadImage(form: FormData): Promise<Result> {
     if (!['jpeg', 'png', 'webp', 'avif', 'heif'].includes(meta.format ?? '')) return fail('Use a JPG, PNG or WebP image.');
     // Re-encoding shrinks the file and removes hidden data such as GPS location.
     const { data, info } = await img.rotate().resize({ width: 1400, height: 1400, fit: 'inside', withoutEnlargement: true }).webp({ quality: 78 }).toBuffer({ resolveWithObject: true });
-    const row = await one<{ id: string }>('insert into pc_images (user_id, data, width, height) values ($1, $2, $3, $4) returning id', [user.id, data, info.width, info.height]);
-    return { ok: true, id: row!.id };
+    const id = randomUUID();
+    await run('insert into pc_images (id, user_id, data, width, height, created_at) values ($1, $2, $3, $4, $5, utc_timestamp(3))', [id, user.id, data, info.width, info.height]);
+    return { ok: true, id };
   } catch { return fail('That file could not be read as an image. Try a JPG or PNG.'); }
 }
 
@@ -118,19 +121,19 @@ export async function decide(form: FormData) {
   if (!r) return;
   const back = `/admin/releases/${id}`;
   const mail = (subject: string, line: string, url: string, label: string) => r.email && sendMail(r.email, subject, [`Hello ${r.name},`, line, ...(note ? [note] : [])], { label, url });
-  if (act === 'paid') await q('update pc_releases set paid = not paid, updated_at = now() where id = $1', [id]);
+  if (act === 'paid') await run('update pc_releases set paid = not paid, updated_at = utc_timestamp(3) where id = $1', [id]);
   else if (act === 'accept' && r.status === 'submitted') {
     if (!note) redirect(`${back}?error=${encodeURIComponent('Write how to pay in the note, such as a payment link or bank details.')}`);
-    await q('update pc_releases set review_note = $2, updated_at = now() where id = $1', [id, note]);
+    await run('update pc_releases set review_note = $2, updated_at = utc_timestamp(3) where id = $1', [id, note]);
     await mail('Your press release is accepted: payment details', `We accepted “${r.title}”. It goes live once your payment is confirmed. Here is how to pay:`, abs(`/dashboard/${id}`), 'Open the release');
   } else if (act === 'publish') {
     const bad = problem(r); if (bad && !bad.ok) redirect(`${back}?error=${encodeURIComponent(bad.error)}`);
     const slug = r.slug || `${slugify(r.title) || 'release'}-${id.slice(0, 6)}`;
-    await q("update pc_releases set status = 'published', slug = $2, review_note = '', published_at = coalesce(published_at, now()), updated_at = now() where id = $1", [id, slug]);
+    await run("update pc_releases set status = 'published', slug = $2, review_note = '', published_at = coalesce(published_at, utc_timestamp(3)), updated_at = utc_timestamp(3) where id = $1", [id, slug]);
     if (r.status !== 'published') await mail('Your press release is live', `“${r.title}” is now published.`, abs(`/news/${encodeURIComponent(slug)}`), 'See the page');
   } else if (act === 'changes' || act === 'rejected' || act === 'removed') {
     if (!note) redirect(`${back}?error=${encodeURIComponent('Write a note so the customer knows the reason.')}`);
-    await q('update pc_releases set status = $2, review_note = $3, updated_at = now() where id = $1', [id, act, note]);
+    await run('update pc_releases set status = $2, review_note = $3, updated_at = utc_timestamp(3) where id = $1', [id, act, note]);
     const [s, l] = { changes: ['Your press release needs a change', `Our editor reviewed “${r.title}” and asks for a change before it can be published.`], rejected: ['We cannot publish your press release', `We reviewed “${r.title}” and cannot publish it. You owe nothing for it.`], removed: ['Your press release was taken down', `“${r.title}” is no longer public.`] }[act];
     await mail(s, l, abs(`/dashboard/${id}`), 'Open the release');
   }
@@ -148,32 +151,39 @@ export async function savePost(id: string | null, d: Record<string, unknown>, pu
   if (image && publish && !str(d.image_alt, 250)) return fail('Describe the image in a few words.');
   const vals = [slug, title, summary, body, str(d.author, 100) || 'Press Cosmos editorial team', image, str(d.image_alt, 250)];
   try {
-    const row = id && UUID.test(id)
-      ? await one<Post>(`update pc_posts set slug=$1, title=$2, summary=$3, body=$4, author=$5, image_id=$6, image_alt=$7, updated_at=now() ${publish === null ? '' : `, status='${publish ? 'published' : 'draft'}'${publish ? ', published_at=coalesce(published_at, now())' : ''}`} where id=$8 returning id`, [...vals, id])
-      : await one<Post>(`insert into pc_posts (slug, title, summary, body, author, image_id, image_alt, status, published_at) values ($1,$2,$3,$4,$5,$6,$7,$8, case when $8 = 'published' then now() end) returning id`, [...vals, publish ? 'published' : 'draft']);
-    if (!row) return fail('Article not found.');
+    const existing = id && UUID.test(id) ? id : null;
+    const target = existing ?? randomUUID();
+    if (existing) {
+      const state = publish === null ? '' : publish ? ", status = 'published', published_at = coalesce(published_at, utc_timestamp(3))" : ", status = 'draft'";
+      const n = await run(`update pc_posts set slug=$1, title=$2, summary=$3, body=$4, author=$5, image_id=$6, image_alt=$7, updated_at=utc_timestamp(3)${state} where id=$8`, [...vals, target]);
+      if (!n) return fail('Article not found.');
+    } else {
+      await run(`insert into pc_posts (slug, title, summary, body, author, image_id, image_alt, id, status, published_at, created_at, updated_at)
+        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, ${publish ? 'utc_timestamp(3)' : 'null'}, utc_timestamp(3), utc_timestamp(3))`, [...vals, target, publish ? 'published' : 'draft']);
+    }
     revalidatePath('/', 'layout');
-    return { ok: true, id: row.id };
+    return { ok: true, id: target };
   } catch (e) {
-    if ((e as { code?: string }).code === '23505') return fail('Another article already uses that web address. Change it.');
+    if ((e as { code?: string }).code === 'ER_DUP_ENTRY') return fail('Another article already uses that web address. Change it.');
     throw e;
   }
 }
 export async function deletePost(form: FormData) {
   await requireAdmin(); const id = String(form.get('id'));
-  if (UUID.test(id)) await q("delete from pc_posts where id = $1 and status = 'draft'", [id]);
+  if (UUID.test(id)) await run("delete from pc_posts where id = $1 and status = 'draft'", [id]);
   revalidatePath('/', 'layout'); redirect('/admin/posts');
 }
 export async function toggleBlock(form: FormData) {
   const me = await requireAdmin(); const id = String(form.get('id'));
   if (id === me.id) return;
-  const u = await one<{ blocked: boolean }>('update pc_user set blocked = not blocked where id = $1 returning blocked', [id]);
-  if (u?.blocked) await q('delete from pc_session where "userId" = $1', [id]);
+  await run('update pc_user set blocked = not blocked where id = $1', [id]);
+  const u = await one<{ blocked: boolean }>('select blocked from pc_user where id = $1', [id]);
+  if (u?.blocked) await run('delete from pc_session where userId = $1', [id]);
   revalidatePath('/admin/users');
 }
 export async function toggleHandled(form: FormData) {
   await requireAdmin(); const id = String(form.get('id'));
-  if (UUID.test(id)) await q('update pc_messages set handled = not handled where id = $1', [id]);
+  if (UUID.test(id)) await run('update pc_messages set handled = not handled where id = $1', [id]);
   revalidatePath('/admin', 'layout');
 }
 
@@ -183,11 +193,12 @@ export async function sendMessage(_: { ok?: boolean; error?: string }, form: For
   const name = str(form.get('name'), 100); const email = str(form.get('email'), 160); const topic = str(form.get('topic'), 60); const message = str(form.get('message'), 5000);
   if (!name || !EMAIL.test(email) || message.length < 10) return { error: 'Fill in your name, a valid email address and a message of at least 10 characters.' };
   const ip = (await headers()).get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
-  const hit = await one<{ count: number }>(
-    `insert into pc_rate_limit (id, key, count, "lastRequest") values ($1, $1, 1, $2)
-     on conflict (key) do update set count = case when pc_rate_limit."lastRequest" < $2 - 3600000 then 1 else pc_rate_limit.count + 1 end,
-       "lastRequest" = case when pc_rate_limit."lastRequest" < $2 - 3600000 then $2 else pc_rate_limit."lastRequest" end returning count`, [`contact:${ip}`, Date.now()]);
+  const key = `contact:${ip}`.slice(0, 200); const now = Date.now(); const old = now - 3_600_000;
+  await run(
+    `insert into pc_rate_limit (id, \`key\`, count, lastRequest) values ($1, $1, 1, $2)
+     on duplicate key update count = if(lastRequest < $3, 1, count + 1), lastRequest = if(lastRequest < $3, $2, lastRequest)`, [key, now, old]);
+  const hit = await one<{ count: number }>('select count from pc_rate_limit where `key` = $1', [key]);
   if (hit!.count > 5) return { error: 'You have sent several messages in the last hour. Please try again later.' };
-  await q('insert into pc_messages (name, email, topic, message) values ($1, $2, $3, $4)', [name, email, topic, message]);
+  await run('insert into pc_messages (id, name, email, topic, message, created_at) values ($1, $2, $3, $4, $5, utc_timestamp(3))', [randomUUID(), name, email, topic, message]);
   return { ok: true };
 }
