@@ -119,7 +119,11 @@ export async function decide(form: FormData) {
   const back = `/admin/releases/${id}`;
   const mail = (subject: string, line: string, url: string, label: string) => r.email && sendMail(r.email, subject, [`Hello ${r.name},`, line, ...(note ? [note] : [])], { label, url });
   if (act === 'paid') await q('update pc_releases set paid = not paid, updated_at = now() where id = $1', [id]);
-  else if (act === 'publish') {
+  else if (act === 'accept' && r.status === 'submitted') {
+    if (!note) redirect(`${back}?error=${encodeURIComponent('Write how to pay in the note, such as a payment link or bank details.')}`);
+    await q('update pc_releases set review_note = $2, updated_at = now() where id = $1', [id, note]);
+    await mail('Your press release is accepted: payment details', `We accepted “${r.title}”. It goes live once your payment is confirmed. Here is how to pay:`, abs(`/dashboard/${id}`), 'Open the release');
+  } else if (act === 'publish') {
     const bad = problem(r); if (bad && !bad.ok) redirect(`${back}?error=${encodeURIComponent(bad.error)}`);
     const slug = r.slug || `${slugify(r.title) || 'release'}-${id.slice(0, 6)}`;
     await q("update pc_releases set status = 'published', slug = $2, review_note = '', published_at = coalesce(published_at, now()), updated_at = now() where id = $1", [id, slug]);

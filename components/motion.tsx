@@ -5,7 +5,7 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUB: [number, number] = [18.52, 73.86];
 const CITIES: [number, number][] = [[40.7, -74], [51.5, -0.1], [35.7, 139.7], [-23.5, -46.6], [-33.9, 151.2], [1.35, 103.8], [25.2, 55.3], [-1.3, 36.8], [52.5, 13.4], [37.8, -122.4]];
 
-/** Loads the 3D globe after the page is ready, and stops drawing while it is off screen. */
+/** A still picture first, then a live 3D globe that stops drawing while it is off screen. */
 export function Globe() {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -42,18 +42,26 @@ export function Globe() {
           markers: [HUB, ...CITIES].map((location) => ({ location, size: 0.035 })), arcs: arcs(calm ? 1 : 0), arcColor: [1, 0.55, 0.32], arcWidth: 0.5, arcHeight: 0.28,
         });
         el.classList.add('on'); io.observe(el); wake();
-      } catch { /* The CSS sphere stays in place when WebGL is unavailable. */ }
+      } catch { /* The still picture stays in place when WebGL is unavailable. */ }
     };
     document.addEventListener('visibilitychange', wake);
-    let idle = 0; let timer: ReturnType<typeof setTimeout> | undefined;
-    const go = () => { if ('requestIdleCallback' in window) idle = requestIdleCallback(() => void start(), { timeout: 2500 }); else timer = setTimeout(start, 400); };
-    if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+    // The still picture shows first. The live globe takes over on the first sign of a visitor,
+    // or after a few seconds on larger screens, so it never delays loading.
+    const wakeups = ['pointermove', 'pointerdown', 'touchstart', 'scroll', 'keydown'] as const;
+    let begun = false;
+    const go = () => { if (begun) return; begun = true; off(); void start(); };
+    const off = () => wakeups.forEach((n) => removeEventListener(n, go));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (!calm) {
+      wakeups.forEach((n) => addEventListener(n, go, { passive: true }));
+      if (innerWidth >= 860) timer = setTimeout(go, 5000);
+    }
     return () => {
-      dead = true; cancelAnimationFrame(raf); clearTimeout(timer); if (idle) cancelIdleCallback(idle);
-      removeEventListener('load', go); document.removeEventListener('visibilitychange', wake); io.disconnect(); globe?.destroy(); el.classList.remove('on');
+      dead = true; cancelAnimationFrame(raf); clearTimeout(timer); off();
+      document.removeEventListener('visibilitychange', wake); io.disconnect(); globe?.destroy(); el.classList.remove('on');
     };
   }, []);
-  return <div className="globe" ref={box} aria-hidden="true"><canvas ref={canvas} /></div>;
+  return <div className="globe" ref={box} aria-hidden="true"><img src="/globe.webp" alt="" width={690} height={690} fetchPriority="low" /><canvas ref={canvas} /></div>;
 }
 
 export function Rotating({ words }: { words: string[] }) {
